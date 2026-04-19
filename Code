@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今天早餐吃什麼？</title>
+    <style>
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f7f9fc;
+            overflow: hidden;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        .wheel-container {
+            position: relative;
+            width: 340px;
+            height: 340px;
+        }
+        /* 頂部向下的紅色指針 */
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #ff4d4f; 
+            z-index: 10;
+            filter: drop-shadow(0px 3px 3px rgba(0,0,0,0.3));
+        }
+        /* 輪盤本體 */
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            /* 360/7 = 51.428度。平移角度讓第一格正對上方 */
+            background: conic-gradient(from -25.714deg,
+                #ffadad 0 51.428deg,
+                #ffd6a5 51.428deg 102.857deg,
+                #fdffb6 102.857deg 154.285deg,
+                #caffbf 154.285deg 205.714deg,
+                #9bf6ff 205.714deg 257.142deg,
+                #a0c4ff 257.142deg 308.571deg,
+                #bdb2ff 308.571deg 360deg
+            );
+            transition: transform 4s cubic-bezier(0.15, 0.93, 0.25, 1);
+            position: relative;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            border: 6px solid #fff;
+            box-sizing: border-box;
+        }
+        /* 每個選項的文字容器 */
+        .label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 45%; 
+            height: 30px;
+            line-height: 30px;
+            margin-top: -15px;
+            transform-origin: 0 50%;
+            text-align: right;
+            padding-right: 15px;
+            font-weight: 700;
+            font-size: 18px;
+            color: #333;
+            text-shadow: 1px 1px 0px rgba(255,255,255,0.8);
+            transition: color 0.3s, transform 0.3s;
+            white-space: nowrap;
+        }
+        button {
+            margin-top: 40px;
+            padding: 12px 36px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            background-color: #4CAF50;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(76, 175, 80, 0.4);
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        button:hover { background-color: #45a049; }
+        button:active { transform: scale(0.95); }
+    </style>
+</head>
+<body>
+
+    <h1>今天早餐吃什麼？ 🤔</h1>
+
+    <div class="wheel-container">
+        <div class="pointer"></div>
+        <div class="wheel" id="wheel">
+            </div>
+    </div>
+
+    <button onclick="spin()">開轉！</button>
+
+    <script>
+        // 7 家早餐店
+        const options = ['Q BURGER🍔', '七早八早🥚', '布里格🥪', '達利🥞', '壹樓🍳', '18🥐', '拉亞🌯'];
+        const wheel = document.getElementById('wheel');
+        const numSlices = options.length;
+        const sliceAngle = 360 / numSlices;
+
+        // 動態生成輪盤上的文字
+        options.forEach((opt, i) => {
+            const label = document.createElement('div');
+            label.className = 'label';
+            label.id = `label-${i}`;
+            // 基礎旋轉：-90度為朝上（12點鐘方向），依序加上每個切片的角度
+            label.style.transform = `rotate(${-90 + i * sliceAngle}deg)`;
+            label.innerText = opt;
+            wheel.appendChild(label);
+        });
+
+        let currentRot = 0;
+        let isSpinning = false;
+
+        function spin() {
+            if (isSpinning) return;
+            isSpinning = true;
+
+            // 重置所有文字顏色與大小
+            options.forEach((_, i) => {
+                const el = document.getElementById(`label-${i}`);
+                el.style.color = '#333';
+                // 保留原本的旋轉角度，移除放大效果
+                el.style.transform = `rotate(${-90 + i * sliceAngle}deg)`;
+            });
+
+            // 產生隨機旋轉角度：至少轉 5 圈 (360 * 5) + 隨機角度
+            const randomSpin = Math.floor(Math.random() * 360) + 1800;
+            currentRot += randomSpin;
+
+            // 執行 CSS 旋轉動畫
+            wheel.style.transform = `rotate(${currentRot}deg)`;
+
+            // 動畫結束後（設定與 CSS transition 的 4 秒一致）計算結果
+            setTimeout(() => {
+                const normalizedRot = currentRot % 360;
+                
+                // 計算目前停在正上方（0度）的是第幾個切片
+                const winnerIndex = Math.round((360 - normalizedRot) / sliceAngle) % numSlices;
+                
+                // 將中獎的文字變紅色並放大
+                const winnerLabel = document.getElementById(`label-${winnerIndex}`);
+                winnerLabel.style.color = '#ff0000'; // 文字變紅色
+                
+                // 在原本的角度上加上 scale 放大效果
+                winnerLabel.style.transform = `rotate(${-90 + winnerIndex * sliceAngle}deg) scale(1.3)`;
+
+                isSpinning = false;
+            }, 4000); 
+        }
+    </script>
+
+</body>
+</html>
